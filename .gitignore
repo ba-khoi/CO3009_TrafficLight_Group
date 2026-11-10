@@ -1,0 +1,21 @@
+# Build outputs
+Debug/
+Release/
+*.o
+*.d
+*.elf
+*.map
+*.su
+
+# Workspace settings
+.metadata/
+.settings/
+
+# Local debug settings
+*.launch
+/CO3009_TrafficLight Debug.cfg
+
+# Temporary files
+*.bak
+*.tmp
+*~
