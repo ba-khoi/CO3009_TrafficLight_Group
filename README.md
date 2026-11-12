@@ -1,6 +1,6 @@
-\# CO3009 Traffic Light System
+# CO3009 Traffic Light System
 
-\## Target
+## Target
 
 STM32F103RB / XNUCLEO-F103RB
 
