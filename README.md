@@ -3,7 +3,7 @@
 Dự án thiết kế và triển khai hệ thống điều khiển đèn giao thông dựa trên vi điều khiển STM32 cho môn học **CO3009**. Hệ thống tích hợp Bộ lập lịch tác vụ hợp tác (Cooperative Scheduler), Máy trạng thái hữu hạn (FSM) đa chế độ và các vi điều khiển ngoại vi.
 
 ## 📌 Tổng Quan Dự Án
-
+#hello
 Hệ thống điều khiển đèn giao thông hỗ trợ các tính năng chính:
 * **Chế độ tự động (Automatic):** Đặt thời gian chuyển đèn theo chu kỳ cố định.
 * **Chế độ thủ công (Manual):** Cho phép điều khiển đèn trực tiếp bằng nút nhấn.
