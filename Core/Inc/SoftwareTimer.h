@@ -21,7 +21,7 @@ uint8_t isTimerExpired(TimerID id);
 TimerID CreateTimer(uint32_t delay, uint32_t Period);
 uint8_t DeleteTimer(TimerID id);
 void SetTimer(TimerID id );
-void SetTimer(TimerID id, uint32_t duration);
+void SetTimer_With_duration(TimerID id, uint32_t duration);
 void Software_timer_init();
 void TimerRun();
 

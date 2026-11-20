@@ -63,9 +63,9 @@ void SetTimer(TimerID id){
 	TimerManager[id].counter= TimerManager[id].Period/BaseTick;
 	TimerManager[id].flag=0;
 }
-void SetTimer(TimerID id, uint32_t duration){
+void SetTimer_With_duration(TimerID id, uint32_t duration){
 	if ( id >= MAX_TIMERS || TimerManager[id].isActive == 0) return ;
-	TimerManager[i].Period = duration;
+	TimerManager[id].Period = duration;
 	TimerManager[id].counter= TimerManager[id].Period/BaseTick;
 	TimerManager[id].flag=0;
 }
