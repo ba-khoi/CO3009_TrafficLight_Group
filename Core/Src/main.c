@@ -22,9 +22,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "SoftwareTimer.h"
-#include "button.h"
-#include "TrafficLight.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -65,19 +63,13 @@ static void MX_I2C1_Init(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 // Cài đặt nút bấm - Khai báo nút bấm và các hàm liên quan
- Button button1;
 
-void Hanlepress(){
-	// xử lý nút nhấn khi nhấn thường
-}
-void HanleHoldPress(){
-	// Xư lý khi nhấn giữ
-}
+
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
     if (htim->Instance == TIM2) {
     	TimerRun();
-    // Đọc nút bấm
-    	ButtonReading(&button1);
+    // �?�?c nút bấm
+    	Global_ButtonReadAll();
     }
 }
 /* USER CODE END 0 */
@@ -114,24 +106,16 @@ int main(void)
   MX_TIM2_Init();
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
-  MX_I2C1_Init();
-  HAL_TIM_Base_Start_IT(&htim2);
+
+  	  HAL_TIM_Base_Start_IT(&htim2);
   // Init cho các software timer
-  Software_timer_init();
-  
+  	  Software_timer_init();
+  // 4. Tạo các Software Timer cần thiết
+	timer_traffic = CreateTimer(0, 5000); // Timer chuyển pha đèn
+	timer_1s      = CreateTimer(0, 1000); // Timer đếm ngược mỗi 1 giây
+	Global_Periprals_Init(&hi2c1);
   // Cài đặt cấu hình cho các trụ đèn 2 chân -> 4 trạng thái.
-  TimeLed LedLaneMainRoad = {10,8,2};
-  TimeLed LedLaneSubRoad = {10,8,2};
-  TrafficHardware Lane_Main ={D3_GPIO_Port, D3_Pin, D4_GPIO_Port, D4_Pin};
-  TrafficHardware Lane_Sub ={D5_GPIO_Port, D5_Pin, D6_GPIO_Port, D6_Pin};
-  TrafficLight MainRoad, SubRoad;
 
-  Traffic_Init(&MainRoad,Lane_Main , LedLaneMainRoad, LANE_1);
-  Traffic_Init(&SubRoad, Lane_Sub, LedLaneSubRoad, LANE_2);
-
-
-  // Khởi tạo nút bấm tại main
-  buttonInit(&button1, D7_GPIO_Port, D7_Pin, Hanlepress, HanleHoldPress);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -335,17 +319,17 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : D9_Pin D8_Pin */
-  GPIO_InitStruct.Pin = D9_Pin|D8_Pin;
+  /*Configure GPIO pin : D9_Pin */
+  GPIO_InitStruct.Pin = D9_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+  HAL_GPIO_Init(D9_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : D7_Pin */
-  GPIO_InitStruct.Pin = D7_Pin;
+  /*Configure GPIO pins : D7_Pin D8_Pin */
+  GPIO_InitStruct.Pin = D7_Pin|D8_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
-  HAL_GPIO_Init(D7_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   /*Configure GPIO pin : D10_Pin */
   GPIO_InitStruct.Pin = D10_Pin;
