@@ -61,21 +61,21 @@ Nhóm áp dụng mô hình phân nhánh Feature Branch để đảm bảo mã ng
    * Lập trình trực tiếp xuống bo mạch STM32 hoặc nạp file `.hex`/`.elf` vào mạch mô phỏng Proteus.
 # Phần code cho ngoại vi (Peripheral Layer - Bước 5)
 
-Lớp ngoại vi đóng vai trò trừu tượng hóa phần cứng (HAL Wrapper), là nơi **duy nhất** được phép gọi các hàm thư viện `HAL_...` của STM32[cite: 1]. Toàn bộ các module đều được thiết kế theo hướng đối tượng (`struct`), hoạt động bất đồng bộ (non-blocking) trên nền **Scheduler O(1)** với chu kỳ tick chuẩn là **10 ms** và tuyệt đối không sử dụng `HAL_Delay()` trong vòng lặp chính[cite: 1].
+Lớp ngoại vi đóng vai trò trừu tượng hóa phần cứng (HAL Wrapper), là nơi **duy nhất** được phép gọi các hàm thư viện `HAL_...` của STM32. Toàn bộ các module đều được thiết kế theo hướng đối tượng (`struct`), hoạt động bất đồng bộ (non-blocking) trên nền **Scheduler O(1)** với chu kỳ tick chuẩn là **10 ms** và tuyệt đối không sử dụng `HAL_Delay()` trong vòng lặp chính.
 
 ---
 
 ## 1. Sơ đồ ánh xạ chân phần cứng (Hardware Pinout)
 
-Hệ thống chạy trên bo mạch **XNUCLEO-F103RB** (tần số hệ thống `SYSCLK = 64 MHz`, `TIM2` tạo ngắt chu kỳ `10 ms` với `PSC = 6399`, `ARR = 99`) kết hợp mạch mở rộng **GROVE Shield**[cite: 1, 10, 12]:
+Hệ thống chạy trên bo mạch **XNUCLEO-F103RB** (tần số hệ thống `SYSCLK = 64 MHz`, `TIM2` tạo ngắt chu kỳ `10 ms` với `PSC = 6399`, `ARR = 99`) kết hợp mạch mở rộng **GROVE Shield**:
 
 | Thiết bị ngoại vi | Khe cắm GROVE | Chân Arduino | Chân STM32 | Chế độ cấu hình (`.ioc`) | User Label |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Đèn giao thông 1** | `D3 – D4` | D3, D4 | `PB3`, `PB5` | `GPIO_Output` (Push-Pull) | `D3`, `D4`[cite: 1, 7, 9, 12] |
-| **Đèn giao thông 2** | `D5 – D6` | D5, D6 | `PB4`, `PB10` | `GPIO_Output` (Push-Pull) | `D5`, `D6`[cite: 1, 7, 9, 12] |
-| **Nút nhấn 1, 2** | `D7 – D8` | D7, D8 | `PA8`, `PA9` | `GPIO_Input` (Pull-Up) | `D7`, `D8`[cite: 1, 7, 9] |
-| **Nút nhấn 3, 4** | `D9 – D10` | D9, D10 | `PC7`, `PB6` | `GPIO_Input` (Pull-Up) | `D9`, `D10`[cite: 1, 7, 9, 12] |
-| **LCD 1602 & DHT20** | Khe `I2C` (Đỏ) | D15 (SCL), D14 (SDA) | `PB8`, `PB9` | `I2C1` (Standard Mode 100kHz) | `I2C1_SCL`, `I2C1_SDA`[cite: 1, 7, 9] |
+| **Đèn giao thông 1** | `D3 – D4` | D3, D4 | `PB3`, `PB5` | `GPIO_Output` (Push-Pull) | `D3`, `D4` |
+| **Đèn giao thông 2** | `D5 – D6` | D5, D6 | `PB4`, `PB10` | `GPIO_Output` (Push-Pull) | `D5`, `D6` |
+| **Nút nhấn 1, 2** | `D7 – D8` | D7, D8 | `PA8`, `PA9` | `GPIO_Input` (Pull-Up) | `D7`, `D8` |
+| **Nút nhấn 3, 4** | `D9 – D10` | D9, D10 | `PC7`, `PB6` | `GPIO_Input` (Pull-Up) | `D9`, `D10` |
+| **LCD 1602 & DHT20** | Khe `I2C` (Đỏ) | D15 (SCL), D14 (SDA) | `PB8`, `PB9` | `I2C1` (Standard Mode 100kHz) | `I2C1_SCL`, `I2C1_SDA` |
 
 ---
 
@@ -83,12 +83,12 @@ Hệ thống chạy trên bo mạch **XNUCLEO-F103RB** (tần số hệ thống 
 
 | Tên Module | File phụ trách | Chi tiết thiết kế & Chức năng chính |
 | :--- | :--- | :--- |
-| **Software Timer** | `SoftwareTimer.h`<br>`SoftwareTimer.c` | Cung cấp tối đa `10` bộ đếm thời gian độc lập (`TimerID`) phục vụ định thời chuyển pha đèn và đếm ngược 1s[cite: 13, 20].<br>• **Cơ chế:** Quản lý mảng `TimerManager[]` với độ phân giải `BaseTick = 10 ms`[cite: 13, 20].<br>• **API chính:** `CreateTimer()`, `SetTimer()`, `SetTimer_With_duration()`, `isTimerExpired()`, `DeleteTimer()`, `TimerRun()`[cite: 20]. |
-| **Button** | `button.h`<br>`button.c` | Quản lý đọc trạng thái và chống dội phím (debouncing) cho 4 nút nhấn ngoài[cite: 1, 15, 22].<br>• **Cơ chế:** Sử dụng bộ đệm dịch 3 mẫu liên tiếp (`debounce_buf[3]`), chỉ xác nhận trạng thái ổn định sau `30 ms` (3 lần quét 10 ms)[cite: 15, 22]. Hỗ trợ cơ chế Callback (`onPress` cho nhấn đơn và `onLongPress` tự động lặp lại mỗi `250 ms` khi giữ nút quá `1000 ms`)[cite: 15, 22].<br>• **API chính:** `buttonInit()`, `ButtonReading()`[cite: 22]. |
-| **Traffic Light** | `TrafficLight.h`<br>`TrafficLight.c` | Đóng gói toàn bộ thông tin của một tuyến đèn vào `struct TrafficLight` (chân GPIO, thời gian Đỏ–Vàng–Xanh, bộ đếm ngược `counter`, trạng thái hiện tại)[cite: 21].<br>• **Cơ chế:** Dùng bảng tra ánh xạ 2 bit (`STATE_PIN_MAP`) để xuất tổ hợp tín hiệu điều khiển 4 trạng thái (`OFF`, `RED`, `AMBER`, `GREEN`).<br>• **API chính:** `Traffic_Init()`, `Traffic_ChangeState()`, `Traffic_SetTime()`, `Traffic_UpdateCounter()`[cite: 21]. |
-| **LCD I2C** | `lcd.h`<br>`lcd.c` | Điều khiển màn hình LCD 16x2 qua module mở rộng I2C PCF8574 (địa chỉ 7-bit `0x27`)[cite: 1, 18].<br>• **Cơ chế:** Giao tiếp chế độ 4-bit, tách mỗi byte lệnh/dữ liệu thành 2 nibble cao/thấp kèm xung chốt `EN` và duy trì đèn nền (`Backlight`)[cite: 11].<br>• **API chính:** `LCD_Init()`, `LCD_Clear()`, `LCD_SetCursor()`, `LCD_PrintString()`[cite: 18]. |
-| **DHT20** | `dht20.h`<br>`dht20.c` | Đọc dữ liệu nhiệt độ và độ ẩm từ cảm biến DHT20 qua bus I2C1 (địa chỉ 7-bit `0x38`)[cite: 1, 23].<br>• **Cơ chế:** Thiết kế dạng máy trạng thái 2 pha bất đồng bộ để không dùng `HAL_Delay(80)`[cite: 1, 16]:<br>  - *Pha 0:* Gửi lệnh kích đo `{0xAC, 0x33, 0x00}`[cite: 16].<br>  - *Pha 1 (ở chu kỳ gọi sau):* Đọc 7 byte dữ liệu, kiểm tra bit bận và giải mã 20-bit raw data sang giá trị thực (`float`)[cite: 16].<br>• **API chính:** `DHT20_Init()`, `DHT20_ReadTask()`, `DHT20_GetTemperature()`, `DHT20_GetHumidity()`[cite: 23]. |
-| **Global Manager** | `global.h`<br>`global.c` | Lớp trung gian khởi tạo toàn bộ đối tượng ngoại vi (`lane1`, `lane2`, `buttons[]`, `timer_traffic`, `timer_1s`) và cung cấp các hàm giao tiếp mức cao sạch lệnh `HAL_` cho lớp Máy trạng thái (FSM) sử dụng[cite: 1, 17, 24].<br>• **API chính:** `Global_Periprals_Init()`, `Global_ButtonReadAll()`, `Global_IsButtonPressed()`[cite: 24]. |
+| **Software Timer** | `SoftwareTimer.h`<br>`SoftwareTimer.c` | Cung cấp tối đa `10` bộ đếm thời gian độc lập (`TimerID`) phục vụ định thời chuyển pha đèn và đếm ngược 1s.<br>• **Cơ chế:** Quản lý mảng `TimerManager[]` với độ phân giải `BaseTick = 10 ms`.<br>• **API chính:** `CreateTimer()`, `SetTimer()`, `SetTimer_With_duration()`, `isTimerExpired()`, `DeleteTimer()`, `TimerRun()`. |
+| **Button** | `button.h`<br>`button.c` | Quản lý đọc trạng thái và chống dội phím (debouncing) cho 4 nút nhấn ngoài.<br>• **Cơ chế:** Sử dụng bộ đệm dịch 3 mẫu liên tiếp (`debounce_buf[3]`), chỉ xác nhận trạng thái ổn định sau `30 ms` (3 lần quét 10 ms). Hỗ trợ cơ chế Callback (`onPress` cho nhấn đơn và `onLongPress` tự động lặp lại mỗi `250 ms` khi giữ nút quá `1000 ms`).<br>• **API chính:** `buttonInit()`, `ButtonReading()`. |
+| **Traffic Light** | `TrafficLight.h`<br>`TrafficLight.c` | Đóng gói toàn bộ thông tin của một tuyến đèn vào `struct TrafficLight` (chân GPIO, thời gian Đỏ–Vàng–Xanh, bộ đếm ngược `counter`, trạng thái hiện tại).<br>• **Cơ chế:** Dùng bảng tra ánh xạ 2 bit (`STATE_PIN_MAP`) để xuất tổ hợp tín hiệu điều khiển 4 trạng thái (`OFF`, `RED`, `AMBER`, `GREEN`).<br>• **API chính:** `Traffic_Init()`, `Traffic_ChangeState()`, `Traffic_SetTime()`, `Traffic_UpdateCounter()`. |
+| **LCD I2C** | `lcd.h`<br>`lcd.c` | Điều khiển màn hình LCD 16x2 qua module mở rộng I2C PCF8574 (địa chỉ 7-bit `0x27`).<br>• **Cơ chế:** Giao tiếp chế độ 4-bit, tách mỗi byte lệnh/dữ liệu thành 2 nibble cao/thấp kèm xung chốt `EN` và duy trì đèn nền (`Backlight`).<br>• **API chính:** `LCD_Init()`, `LCD_Clear()`, `LCD_SetCursor()`, `LCD_PrintString()`. |
+| **DHT20** | `dht20.h`<br>`dht20.c` | Đọc dữ liệu nhiệt độ và độ ẩm từ cảm biến DHT20 qua bus I2C1 (địa chỉ 7-bit `0x38`).<br>• **Cơ chế:** Thiết kế dạng máy trạng thái 2 pha bất đồng bộ để không dùng `HAL_Delay(80)`:<br>  - *Pha 0:* Gửi lệnh kích đo `{0xAC, 0x33, 0x00}`.<br>  - *Pha 1 (ở chu kỳ gọi sau):* Đọc 7 byte dữ liệu, kiểm tra bit bận và giải mã 20-bit raw data sang giá trị thực (`float`).<br>• **API chính:** `DHT20_Init()`, `DHT20_ReadTask()`, `DHT20_GetTemperature()`, `DHT20_GetHumidity()`. |
+| **Global Manager** | `global.h`<br>`global.c` | Lớp trung gian khởi tạo toàn bộ đối tượng ngoại vi (`lane1`, `lane2`, `buttons[]`, `timer_traffic`, `timer_1s`) và cung cấp các hàm giao tiếp mức cao sạch lệnh `HAL_` cho lớp Máy trạng thái (FSM) sử dụng.<br>• **API chính:** `Global_Periprals_Init()`, `Global_ButtonReadAll()`, `Global_IsButtonPressed()`. |
 
 ---
 
