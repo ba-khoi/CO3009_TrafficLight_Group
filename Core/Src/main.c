@@ -18,8 +18,8 @@
   */
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
-#include "main.h"
-
+#include "global.h"
+#include <stdio.h>
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
@@ -58,6 +58,10 @@ static void MX_TIM2_Init(void);
 static void MX_I2C1_Init(void);
 /* USER CODE BEGIN PFP */
 
+TimerID timer_dht_lcd;
+uint8_t state_lane1 = 0;
+uint8_t state_lane2 = 0;
+
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -68,9 +72,28 @@ static void MX_I2C1_Init(void);
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
     if (htim->Instance == TIM2) {
     	TimerRun();
-    // �?�?c nút bấm
-    	Global_ButtonReadAll();
+		Global_ButtonReadAll();
     }
+}
+void Test_Update_LCD(void) {
+    char line0[24];
+    char line1[24];
+    const char* state_names[4] = {"OFF", "RED", "AMB", "GRN"};
+
+    // Dòng 0: Trạng thái màu đèn hiện tại của 2 tuyến
+    snprintf(line0, sizeof(line0), "L1:%-3s   L2:%-3s ", state_names[state_lane1], state_names[state_lane2]);
+    LCD_SetCursor(0, 0);
+    LCD_PrintString(line0);
+
+    // Dòng 1: Nhiệt độ và độ ẩm từ DHT20
+    int temp_x10 = (int)(DHT20_GetTemperature() * 10);
+    int humi_x10 = (int)(DHT20_GetHumidity() * 10);
+
+    snprintf(line1, sizeof(line1), "T:%2d.%1dC  H:%2d.%1d%%",
+             (temp_x10 / 10) % 100, abs(temp_x10 % 10),
+             (humi_x10 / 10) % 100, abs(humi_x10 % 10));
+    LCD_SetCursor(1, 0);
+    LCD_PrintString(line1);
 }
 /* USER CODE END 0 */
 
@@ -106,14 +129,20 @@ int main(void)
   MX_TIM2_Init();
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
-
-  	  HAL_TIM_Base_Start_IT(&htim2);
+  /* USER CODE BEGIN 2 */
   // Init cho các software timer
-  	  Software_timer_init();
+  	Software_timer_init();
+  	Global_Periprals_Init(&hi2c1);
   // 4. Tạo các Software Timer cần thiết
 	timer_traffic = CreateTimer(0, 5000); // Timer chuyển pha đèn
 	timer_1s      = CreateTimer(0, 1000); // Timer đếm ngược mỗi 1 giây
-	Global_Periprals_Init(&hi2c1);
+
+	timer_dht_lcd = CreateTimer(0, 1000);
+	state_lane1 = LIGHT_RED;
+	  state_lane2 = LIGHT_GREEN;
+	  Traffic_ChangeState(&lane1, (LightState)state_lane1);
+	  Traffic_ChangeState(&lane2, (LightState)state_lane2);
+	  HAL_TIM_Base_Start_IT(&htim2);
   // Cài đặt cấu hình cho các trụ đèn 2 chân -> 4 trạng thái.
 
   /* USER CODE END 2 */
@@ -122,6 +151,31 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+	  // 1. Test Nút 0 (D7): Đổi màu đèn tuyến 1
+	      if (Global_IsButtonPressed(0)) {
+	          state_lane1 = (state_lane1 + 1) % 4;
+	          Traffic_ChangeState(&lane1, (LightState)state_lane1);
+	          Test_Update_LCD();
+	      }
+
+	      // 2. Test Nút 1 (D8): Đổi màu đèn tuyến 2
+	      if (Global_IsButtonPressed(1)) {
+	          state_lane2 = (state_lane2 + 1) % 4;
+	          Traffic_ChangeState(&lane2, (LightState)state_lane2);
+	          Test_Update_LCD();
+	      }
+
+	      // 3. Test Nút 2 (D9): Nháy đèn USER_LED1 (PA5) trên bo mạch
+	      if (Global_IsButtonPressed(2)) {
+	          HAL_GPIO_TogglePin(USER_LED1_GPIO_Port, USER_LED1_Pin);
+	      }
+
+	      // 4. Test DHT20 & LCD định kỳ mỗi 1 giây
+	      if (isTimerExpired(timer_dht_lcd)) {
+	          SetTimer(timer_dht_lcd); // Nạp lại chu kỳ 1000ms
+	          DHT20_ReadTask();        // Lần 1 kích đo, lần 2 đọc dữ liệu (cập nhật mỗi 2s)
+	          Test_Update_LCD();
+	      }
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

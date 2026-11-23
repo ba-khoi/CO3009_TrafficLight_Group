@@ -11,7 +11,7 @@
 #include "main.h"
 
 // Thay 0x27 bằng địa chỉ 7-bit quét được ở Bước 3.4 (thường là 0x27 hoặc 0x3F)
-#define LCD_I2C_ADDR (0x27 << 1)
+#define LCD_I2C_ADDR (0x21<<1)
 
 void LCD_Init(I2C_HandleTypeDef *hi2c);
 void LCD_Clear(void);

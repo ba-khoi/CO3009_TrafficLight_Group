@@ -40,6 +40,7 @@ void  Global_Periprals_Init(I2C_HandleTypeDef *hi2c) {
     Traffic_Init(&lane2, hw2, defaultTime, LANE_2);
 
     // 3. Khởi tạo LCD và DHT20 trên bus I2C1
+
     LCD_Init(hi2c);
     LCD_SetCursor(0, 0);
     LCD_PrintString("SETUP LCD");

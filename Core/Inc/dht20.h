@@ -9,7 +9,7 @@
 #define INC_DHT20_H_
 
 #include "main.h"
-#define DHT20_I2C_ADDR (0x38 << 1)
+#define DHT20_I2C_ADDR (0x38<<1)
 
 void DHT20_Init(I2C_HandleTypeDef *hi2c);
 void DHT20_ReadTask(void);
