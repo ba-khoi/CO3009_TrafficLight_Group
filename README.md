@@ -1,73 +1,68 @@
-# CO3009 - Hệ Thống Đèn Giao Thông (Traffic Light System)
+# 🚦 CO3009 - Hệ Thống Điều Khiển Đèn Giao Thông (Traffic Light System)
 
-Dự án thiết kế và triển khai hệ thống điều khiển đèn giao thông dựa trên vi điều khiển STM32 cho môn học **CO3009**. Hệ thống tích hợp Bộ lập lịch tác vụ hợp tác (Cooperative Scheduler), Máy trạng thái hữu hạn (FSM) đa chế độ và các vi điều khiển ngoại vi.
-
-## 📌 Tổng Quan Dự Án
-#hello
-Hệ thống điều khiển đèn giao thông hỗ trợ các tính năng chính:
-* **Chế độ tự động (Automatic):** Đặt thời gian chuyển đèn theo chu kỳ cố định.
-* **Chế độ thủ công (Manual):** Cho phép điều khiển đèn trực tiếp bằng nút nhấn.
-* **Chế độ tinh chỉnh (Tuning):** Cấu hình lại thời gian của các đèn Red, Yellow, Green.
-* **Giám sát môi trường:** Đo nhiệt độ, độ ẩm thời gian thực bằng cảm biến DHT20 và hiển thị trên màn hình LCD.
-
-## 🎯 Phần Cứng & Công Cụ Phát Triển
-
-* **Bo mạch phần cứng:** STM32F103RB / XNUCLEO-F103RB
-* **Môi trường lập trình (IDE):** STM32CubeIDE 1.7.0 (hoặc mới hơn)
-* **Phần mềm mô phỏng:** Proteus VSM
-
-## ⏱️ Cấu Hình Clock & Timer
-
-Hệ thống sử dụng ngắt **TIM2** để tạo nhịp đếm chuẩn 10 ms cho Bộ lập lịch (Scheduler):
-
-* **Tần số hệ thống (SYSCLK):** 64 MHz
-* **Tần số TIM2 Clock:** 64 MHz
-* **Bộ chia tần (Prescaler - PSC):** `6399` (Chia clock về $10 \text{ kHz}$)
-* **Chu kỳ đếm (Counter Period - ARR):** `99` (Tạo ngắt mỗi $100 \times 0.1 \text{ ms} = 10 \text{ ms}$)
-* **Nhịp Scheduler (Tick):** **10 ms**
-
-## 👥 Phân Công Nhiệm Vụ Trong Nhóm
-
-| Thành viên | Trách nhiệm chính |
-| :--- | :--- |
-| **Khôi** | Cấu hình bo mạch, Bộ lập lịch (Cooperative Scheduler), Bộ định thời phần mềm (Software Timer) |
-| **Khánh** | Điều khiển ngoại vi (Nút nhấn, Đèn giao thông, Màn hình LCD, Cảm biến DHT20) |
-| **Mạnh** | Xây dựng logic máy trạng thái FSM (Chế độ tự động, thủ công và tinh chỉnh) |
-
-## 🌿 Quy Trình Làm Việc Với Git (Git Workflow)
-
-Nhóm áp dụng mô hình phân nhánh Feature Branch để đảm bảo mã nguồn luôn ổn định:
-
-* **`main`**: Nhánh chính chứa phiên bản mã nguồn hoàn chỉnh, ổn định.
-* **`dev`**: Nhánh tích hợp mã nguồn chung của cả nhóm.
-* **`feature/scheduler`**: Nhánh phát triển bộ lập lịch và timer phần mềm (Khôi).
-* **`feature/peripherals`**: Nhánh phát triển driver nút nhấn, đèn LED, LCD, DHT20 (Khánh).
-* **`feature/fsm`**: Nhánh phát triển logic các máy trạng thái FSM (Mạnh).
-
-## 🚀 Hướng Dẫn Biên Dịch & Chạy Dự Án
-
-1. **Tải mã nguồn (Clone):**
-   ```bash
-   git clone <url-cua-repository>
-   ```
-
-2. **Import vào STM32CubeIDE:**
-   * Mở STM32CubeIDE.
-   * Chọn `File` $\rightarrow$ `Import...` $\rightarrow$ `General` $\rightarrow$ `Existing Projects into Workspace`.
-   * Trỏ đường dẫn tới thư mục dự án và nhấn **Finish**.
-
-3. **Biên dịch & Nạp code:**
-   * Nhấn `Ctrl + B` để tiến hành biên dịch (Build).
-   * Lập trình trực tiếp xuống bo mạch STM32 hoặc nạp file `.hex`/`.elf` vào mạch mô phỏng Proteus.
-# Phần code cho ngoại vi (Peripheral Layer - Bước 5)
-
-Lớp ngoại vi đóng vai trò trừu tượng hóa phần cứng (HAL Wrapper), là nơi **duy nhất** được phép gọi các hàm thư viện `HAL_...` của STM32. Toàn bộ các module đều được thiết kế theo hướng đối tượng (`struct`), hoạt động bất đồng bộ (non-blocking) trên nền **Scheduler O(1)** với chu kỳ tick chuẩn là **10 ms** và tuyệt đối không sử dụng `HAL_Delay()` trong vòng lặp chính.
+Dự án thiết kế và triển khai hệ thống điều khiển đèn giao thông ngã tư (2 tuyến) dựa trên vi điều khiển **STM32** cho môn học **CO3009 (Hệ Thống Nhúng)**. Hệ thống được xây dựng theo kiến trúc phân lớp (Layered Architecture), kết hợp **Bộ lập lịch tác vụ hợp tác (Cooperative Scheduler $O(1)$)**, **Máy trạng thái hữu hạn (FSM)** đa chế độ và giám sát môi trường thời gian thực.
 
 ---
 
-## 1. Sơ đồ ánh xạ chân phần cứng (Hardware Pinout)
+## 📌 Tổng Quan & Chức Năng Hệ Thống
 
-Hệ thống chạy trên bo mạch **XNUCLEO-F103RB** (tần số hệ thống `SYSCLK = 64 MHz`, `TIM2` tạo ngắt chu kỳ `10 ms` với `PSC = 6399`, `ARR = 99`) kết hợp mạch mở rộng **GROVE Shield**:
+Hệ thống điều khiển giao thông tại nút giao 2 tuyến đường (`Lane 1` và `Lane 2`) hoàn toàn bất đồng bộ (non-blocking, không sử dụng `HAL_Delay()`), hỗ trợ 3 chế độ hoạt động chính cùng khả năng giám sát môi trường:
+
+* **Chế độ Tự động (Automatic Mode):**
+  * Vận hành chu kỳ đèn giao thông 4 pha tiêu chuẩn: `Đỏ 1 - Xanh 2` $\rightarrow$ `Đỏ 1 - Vàng 2` $\rightarrow$ `Xanh 1 - Đỏ 2` $\rightarrow$ `Vàng 1 - Đỏ 2`.
+  * Tự động đếm ngược thời gian từng giây (`1s`) và đồng bộ hóa thời gian chuyển pha chính xác.
+  * Khi khởi động hoặc chuyển từ chế độ khác sang, hệ thống thực hiện pha an toàn (dọn giao lộ về trạng thái Đỏ) trước khi chạy chu kỳ mới.
+* **Chế độ Thủ công (Manual Mode):**
+  * Kế thừa nguyên trạng thái đèn đang hiển thị khi chuyển từ chế độ Tự động sang (tránh nhảy đèn đột ngột gây mất an toàn).
+  * Cho phép người vận hành chủ động chuyển tiếp từng pha đèn theo vòng tuần hoàn thông qua nút nhấn `BTN_NEXT`.
+* **Chế độ Tinh chỉnh (Tuning Mode):**
+  * Cho phép cấu hình trực tiếp thời gian sáng (tính bằng giây) của từng loại đèn: **Đỏ (Red)**, **Vàng (Amber)** và **Xanh (Green)**.
+  * Cảnh báo trực quan bằng cách nhấp nháy đèn Vàng trên cả 2 tuyến với chu kỳ `500 ms` (`1 Hz`).
+  * **Cơ chế kiểm tra ràng buộc an toàn:** Chỉ cho phép lưu cấu hình và quay về chế độ Tự động khi thỏa mãn quy tắc giao thông $T_{\text{Red}} = T_{\text{Green}} + T_{\text{Amber}}$ (với $T_{\text{Amber}} \in [1, 9]\text{s}$, $T_{\text{Green}} \in [1, 98]\text{s}$, $T_{\text{Red}} \in [2, 99]\text{s}$). Nếu sai lệch, màn hình LCD sẽ cảnh báo lỗi `ERR: R != G+A` trong `2 giây`.
+* **Giám sát môi trường & Hiển thị LCD 16x2:**
+  * Đo nhiệt độ và độ ẩm không khí thời gian thực qua cảm biến **DHT20**.
+  * Tối ưu hóa tốc độ ghi màn hình LCD bằng cơ chế đệm dòng (chỉ cập nhật những dòng có nội dung thay đổi mỗi `250 ms`).
+
+---
+
+## 🎮 Giao Diện Điều Khiển & Hiển Thị LCD
+
+### 1. Chức năng các nút nhấn
+Hệ thống sử dụng 4 nút nhấn vật lý (chống dội phím bằng bộ đệm dịch 3 mẫu trong `30 ms`, hỗ trợ nhấn giữ tự động lặp lại mỗi `250 ms` sau `1000 ms`):
+* **`BTN_MODE` (Nút 1):** Chuyển đổi tuần hoàn giữa các chế độ: `AUTOMATIC` $\rightarrow$ `MANUAL` $\rightarrow$ `TUNING` $\rightarrow$ `AUTOMATIC` (kèm xác nhận lưu cấu hình ở chế độ Tuning).
+* **`BTN_NEXT` (Nút 2):**
+  * Trong chế độ *Manual*: Chuyển sang pha đèn kế tiếp.
+  * Trong chế độ *Tuning*: Chuyển đổi qua lại giữa các thông số đang chỉnh (`RED` $\rightarrow$ `AMBER` $\rightarrow$ `GREEN`).
+* **`BTN_UP` (Nút 3):** Tăng giá trị thời gian đèn đang chọn thêm `1 giây` (trong chế độ Tuning).
+* **`BTN_DOWN` (Nút 4):** Giảm giá trị thời gian đèn đang chọn đi `1 giây` (trong chế độ Tuning).
+
+### 2. Bố cục hiển thị trên màn hình LCD 16x2
+Ký hiệu trạng thái đèn: `R` (Đỏ), `A` (Vàng), `G` (Xanh), `-` (Tắt).
+
+| Chế độ | Dòng 1 (Trạng thái & Đếm ngược) | Dòng 2 (Môi trường / Thông số) |
+| :--- | :--- | :--- |
+| **Automatic** | `AUTO 1:R05 2:G03` | `T:28.5C H:65.2% ` |
+| **Manual** | `MAN  1:R   2:G  ` | `T:28.5C H:65.2% ` |
+| **Tuning (Bình thường)** | `TUNE RED   = 05 ` | `R05 A02 G03     ` |
+| **Tuning (Lỗi ràng buộc)** | `TUNE RED   = 06 ` | `ERR: R != G+A   ` |
+
+---
+
+## 🛠️ Phần Cứng & Cấu Hình Hệ Thống
+
+### 1. Môi trường phát triển
+* **Vi điều khiển / Kit:** STM32F103RB / XNUCLEO-F103RB kết hợp mạch mở rộng **GROVE Shield**.
+* **IDE & Trình biên dịch:** STM32CubeIDE 1.7.0 (hoặc mới hơn).
+* **Mô phỏng:** Proteus VSM.
+
+### 2. Cấu hình Clock & Timer Ngắt Hệ Thống
+Hệ thống sử dụng **TIM2** làm nhịp thời gian chuẩn (`Base Tick = 10 ms`) cho Bộ lập lịch tác vụ:
+* **Tần số hệ thống (SYSCLK):** `64 MHz`
+* **Tần số cấp cho TIM2:** `64 MHz`
+* **Prescaler (PSC):** `6399` (Chia tần số về $10 \text{ kHz}$, tương ứng $0.1 \text{ ms/tick}$)
+* **Counter Period (ARR):** `99` (Tạo ngắt tràn mỗi $100 \times 0.1 \text{ ms} = 10 \text{ ms}$)
+
+### 3. Sơ đồ ánh xạ chân phần cứng (Hardware Pinout)
 
 | Thiết bị ngoại vi | Khe cắm GROVE | Chân Arduino | Chân STM32 | Chế độ cấu hình (`.ioc`) | User Label |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -79,25 +74,52 @@ Hệ thống chạy trên bo mạch **XNUCLEO-F103RB** (tần số hệ thống 
 
 ---
 
-## 2. Danh sách các Module ngoại vi & Phụ trợ
+## 🏗️ Kiến Trúc Phần Mềm & Các Module Chính
 
-| Tên Module | File phụ trách | Chi tiết thiết kế & Chức năng chính |
-| :--- | :--- | :--- |
-| **Software Timer** | `SoftwareTimer.h`<br>`SoftwareTimer.c` | Cung cấp tối đa `10` bộ đếm thời gian độc lập (`TimerID`) phục vụ định thời chuyển pha đèn và đếm ngược 1s.<br>• **Cơ chế:** Quản lý mảng `TimerManager[]` với độ phân giải `BaseTick = 10 ms`.<br>• **API chính:** `CreateTimer()`, `SetTimer()`, `SetTimer_With_duration()`, `isTimerExpired()`, `DeleteTimer()`, `TimerRun()`. |
-| **Button** | `button.h`<br>`button.c` | Quản lý đọc trạng thái và chống dội phím (debouncing) cho 4 nút nhấn ngoài.<br>• **Cơ chế:** Sử dụng bộ đệm dịch 3 mẫu liên tiếp (`debounce_buf[3]`), chỉ xác nhận trạng thái ổn định sau `30 ms` (3 lần quét 10 ms). Hỗ trợ cơ chế Callback (`onPress` cho nhấn đơn và `onLongPress` tự động lặp lại mỗi `250 ms` khi giữ nút quá `1000 ms`).<br>• **API chính:** `buttonInit()`, `ButtonReading()`. |
-| **Traffic Light** | `TrafficLight.h`<br>`TrafficLight.c` | Đóng gói toàn bộ thông tin của một tuyến đèn vào `struct TrafficLight` (chân GPIO, thời gian Đỏ–Vàng–Xanh, bộ đếm ngược `counter`, trạng thái hiện tại).<br>• **Cơ chế:** Dùng bảng tra ánh xạ 2 bit (`STATE_PIN_MAP`) để xuất tổ hợp tín hiệu điều khiển 4 trạng thái (`OFF`, `RED`, `AMBER`, `GREEN`).<br>• **API chính:** `Traffic_Init()`, `Traffic_ChangeState()`, `Traffic_SetTime()`, `Traffic_UpdateCounter()`. |
-| **LCD I2C** | `lcd.h`<br>`lcd.c` | Điều khiển màn hình LCD 16x2 qua module mở rộng I2C PCF8574 (địa chỉ 7-bit `0x27`).<br>• **Cơ chế:** Giao tiếp chế độ 4-bit, tách mỗi byte lệnh/dữ liệu thành 2 nibble cao/thấp kèm xung chốt `EN` và duy trì đèn nền (`Backlight`).<br>• **API chính:** `LCD_Init()`, `LCD_Clear()`, `LCD_SetCursor()`, `LCD_PrintString()`. |
-| **DHT20** | `dht20.h`<br>`dht20.c` | Đọc dữ liệu nhiệt độ và độ ẩm từ cảm biến DHT20 qua bus I2C1 (địa chỉ 7-bit `0x38`).<br>• **Cơ chế:** Thiết kế dạng máy trạng thái 2 pha bất đồng bộ để không dùng `HAL_Delay(80)`:<br>  - *Pha 0:* Gửi lệnh kích đo `{0xAC, 0x33, 0x00}`.<br>  - *Pha 1 (ở chu kỳ gọi sau):* Đọc 7 byte dữ liệu, kiểm tra bit bận và giải mã 20-bit raw data sang giá trị thực (`float`).<br>• **API chính:** `DHT20_Init()`, `DHT20_ReadTask()`, `DHT20_GetTemperature()`, `DHT20_GetHumidity()`. |
-| **Global Manager** | `global.h`<br>`global.c` | Lớp trung gian khởi tạo toàn bộ đối tượng ngoại vi (`lane1`, `lane2`, `buttons[]`, `timer_traffic`, `timer_1s`) và cung cấp các hàm giao tiếp mức cao sạch lệnh `HAL_` cho lớp Máy trạng thái (FSM) sử dụng.<br>• **API chính:** `Global_Periprals_Init()`, `Global_ButtonReadAll()`, `Global_IsButtonPressed()`. |
+Kiến trúc phần mềm chia thành 3 tầng rõ rệt: **Lớp Ngoại Vi (Peripheral Layer)** $\rightarrow$ **Lớp Quản Lý Trung Gian (Global Layer)** $\rightarrow$ **Lớp Ứng Dụng (Application / FSM & Display)**. Chỉ duy nhất Lớp Ngoại Vi được phép gọi trực tiếp thư viện `HAL_` của STM32.
+
+### 1. Lớp Ứng dụng: Máy trạng thái (FSM) & Hiển thị
+* **`fsm_automatic.h / .c`:** Quản lý vòng đời và chuyển pha tự động (`INIT_FSM_AUTOMATIC`, `RED1_GREEN2`, `RED1_AMBER2`, `GREEN1_RED2`, `AMBER1_RED2`) dựa trên `timer_traffic` và cập nhật bộ đếm mỗi giây qua `timer_1s`.
+* **`fsm_manual.h / .c`:** Đồng bộ trạng thái đèn hiện tại (`INIT_FSM_MANUAL`) và xử lý chuyển pha thủ công (`RED1_GREEN2_MAN` $\rightarrow$ `AMBER1_RED2_MAN`) theo sự kiện nhấn `BTN_NEXT`.
+* **`fsm_tuning.h / .c`:** Quản lý biến nháp cấu hình thời gian (`draft`), điều khiển nháy đèn vàng (`timer_blink`), xử lý tăng/giảm giá trị (`TUNING_RED`, `TUNING_AMBER`, `TUNING_GREEN`) và kiểm tra điều kiện $R = G + A$ trước khi lưu.
+* **`display.h / .c`:** Định dạng chuỗi hiển thị 16 ký tự cho từng chế độ và cập nhật lên LCD thông qua `display_run()`.
+
+### 2. Lớp Ngoại vi & Phụ trợ (Peripheral & Middleware Layer)
+* **`SoftwareTimer.h / .c`:** Quản lý tối đa `10` bộ định thời độc lập (`TimerID`) với độ phân giải `10 ms` phục vụ chuyển pha đèn, đếm ngược 1s và nháy đèn cảnh báo.
+* **`button.h / .c`:** Đọc và chống dội phím 4 nút nhấn bằng bộ đệm dịch 3 mẫu liên tiếp (`30 ms`), hỗ trợ callback `onPress` và `onLongPress`.
+* **`TrafficLight.h / .c`:** Đóng gói đối tượng tuyến đèn (`struct TrafficLight`) gồm chân GPIO, thời gian Đỏ–Vàng–Xanh và bộ đếm ngược; dùng bảng ánh xạ 2-bit (`STATE_PIN_MAP`) để xuất tín hiệu 4 trạng thái (`OFF`, `RED`, `AMBER`, `GREEN`).
+* **`lcd.h / .c`:** Giao tiếp màn hình LCD 16x2 qua module I2C PCF8574 (địa chỉ 7-bit `0x27`) ở chế độ 4-bit.
+* **`dht20.h / .c`:** Đọc dữ liệu cảm biến DHT20 qua I2C1 (địa chỉ 7-bit `0x38`) bằng máy trạng thái 2 pha bất đồng bộ (Pha 0 gửi lệnh kích đo `0xAC`, Pha 1 đọc và giải mã 20-bit dữ liệu thô sang `float`).
+* **`global.h / .c`:** Khởi tạo toàn bộ tài nguyên hệ thống (`Global_Periprals_Init`) và cung cấp API giao tiếp sạch lệnh `HAL_` cho lớp FSM.
 
 ---
 
-## 3. Hướng dẫn tích hợp vào Scheduler & Máy trạng thái (FSM)
+## 🔄 Sơ Đồ Luồng Chuyển Trạng Thái (FSM Diagram)
 
-Để hệ thống vận hành đồng bộ, module `main.c` và lớp `FSM` cần gọi các hàm theo đúng quy chuẩn sau:
-
-1. **Khởi tạo hệ thống (gọi 1 lần trong `main()` trước vòng lặp `while(1)`):**
-   ```c
-   SCH_Init();
-   Global_Periprals_Init(&hi2c1); // Khởi tạo Timer, Button, Đèn, LCD, DHT20
-   HAL_TIM_Base_Start_IT(&htim2); // Kích hoạt ngắt 10ms cho Scheduler
+```text
+                  +-----------------------+
+                  |  INIT_FSM_AUTOMATIC   |
+                  +-----------+-----------+
+                              |
+                              v
+                 +-------------------------+
+                 |   AUTOMATIC MODE        |
+                 | (RED1_GREEN2 -> ... ->  |
+                 |  AMBER1_RED2)           |
+                 +------------+------------+
+                              | BTN_MODE
+                              v
+                 +-------------------------+
+                 |    MANUAL MODE          |
+                 | (Chuyển pha bằng        |
+                 |  nút BTN_NEXT)          |
+                 +------------+------------+
+                              | BTN_MODE
+                              v
+                 +-------------------------+
+                 |    TUNING MODE          |
+                 | (TUNING_RED <-> AMBER   |
+                 |  <-> GREEN)             |
+                 +------------+------------+
+                              | BTN_MODE (Nếu R == G + A hợp lệ)
+                              +----------------------------------> Quay lại INIT_FSM_AUTOMATIC
