@@ -18,8 +18,8 @@
   */
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
-#include "main.h"
-
+#include "global.h"
+#include <stdio.h>
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "scheduler.h"
@@ -40,6 +40,8 @@
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
+I2C_HandleTypeDef hi2c1;
+
 TIM_HandleTypeDef htim2;
 
 UART_HandleTypeDef huart2;
@@ -53,31 +55,45 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_USART2_UART_Init(void);
 static void MX_TIM2_Init(void);
+static void MX_I2C1_Init(void);
 /* USER CODE BEGIN PFP */
+
+TimerID timer_dht_lcd;
+uint8_t state_lane1 = 0;
+uint8_t state_lane2 = 0;
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-volatile uint32_t test_count_500 = 0;
-volatile uint32_t test_count_1000 = 0;
-volatile uint32_t test_count_once = 0;
+// Cài đặt nút bấm - Khai báo nút bấm và các hàm liên quan
 
-static void toggle_PA5(void)
-{
-    test_count_500++;
-    HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_5);
+
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+    if (htim->Instance == TIM2) {
+    	TimerRun();
+		Global_ButtonReadAll();
+    }
 }
+void Test_Update_LCD(void) {
+    char line0[24];
+    char line1[24];
+    const char* state_names[4] = {"OFF", "RED", "AMB", "GRN"};
 
-static void toggle_PC9(void)
-{
-    test_count_1000++;
-    HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_9);
-}
+    // Dòng 0: Trạng thái màu đèn hiện tại của 2 tuyến
+    snprintf(line0, sizeof(line0), "L1:%-3s   L2:%-3s ", state_names[state_lane1], state_names[state_lane2]);
+    LCD_SetCursor(0, 0);
+    LCD_PrintString(line0);
 
-static void one_shot_test(void)
-{
-    test_count_once++;
+    // Dòng 1: Nhiệt độ và độ ẩm từ DHT20
+    int temp_x10 = (int)(DHT20_GetTemperature() * 10);
+    int humi_x10 = (int)(DHT20_GetHumidity() * 10);
+
+    snprintf(line1, sizeof(line1), "T:%2d.%1dC  H:%2d.%1d%%",
+             (temp_x10 / 10) % 100, abs(temp_x10 % 10),
+             (humi_x10 / 10) % 100, abs(humi_x10 % 10));
+    LCD_SetCursor(1, 0);
+    LCD_PrintString(line1);
 }
 /* USER CODE END 0 */
 
@@ -111,6 +127,7 @@ int main(void)
   MX_GPIO_Init();
   MX_USART2_UART_Init();
   MX_TIM2_Init();
+  MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
   SCH_Init();
 
@@ -121,12 +138,53 @@ int main(void)
   SCH_Add_Task(one_shot_test, 300, 0);
 
   HAL_TIM_Base_Start_IT(&htim2);
+  /* USER CODE BEGIN 2 */
+  // Init cho các software timer
+  	Software_timer_init();
+  	Global_Periprals_Init(&hi2c1);
+  // 4. Tạo các Software Timer cần thiết
+	timer_traffic = CreateTimer(0, 5000); // Timer chuyển pha đèn
+	timer_1s      = CreateTimer(0, 1000); // Timer đếm ngược mỗi 1 giây
+
+	timer_dht_lcd = CreateTimer(0, 1000);
+	state_lane1 = LIGHT_RED;
+	  state_lane2 = LIGHT_GREEN;
+	  Traffic_ChangeState(&lane1, (LightState)state_lane1);
+	  Traffic_ChangeState(&lane2, (LightState)state_lane2);
+	  HAL_TIM_Base_Start_IT(&htim2);
+  // Cài đặt cấu hình cho các trụ đèn 2 chân -> 4 trạng thái.
+
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+	  // 1. Test Nút 0 (D7): Đổi màu đèn tuyến 1
+	      if (Global_IsButtonPressed(0)) {
+	          state_lane1 = (state_lane1 + 1) % 4;
+	          Traffic_ChangeState(&lane1, (LightState)state_lane1);
+	          Test_Update_LCD();
+	      }
+
+	      // 2. Test Nút 1 (D8): Đổi màu đèn tuyến 2
+	      if (Global_IsButtonPressed(1)) {
+	          state_lane2 = (state_lane2 + 1) % 4;
+	          Traffic_ChangeState(&lane2, (LightState)state_lane2);
+	          Test_Update_LCD();
+	      }
+
+	      // 3. Test Nút 2 (D9): Nháy đèn USER_LED1 (PA5) trên bo mạch
+	      if (Global_IsButtonPressed(2)) {
+	          HAL_GPIO_TogglePin(USER_LED1_GPIO_Port, USER_LED1_Pin);
+	      }
+
+	      // 4. Test DHT20 & LCD định kỳ mỗi 1 giây
+	      if (isTimerExpired(timer_dht_lcd)) {
+	          SetTimer(timer_dht_lcd); // Nạp lại chu kỳ 1000ms
+	          DHT20_ReadTask();        // Lần 1 kích đo, lần 2 đọc dữ liệu (cập nhật mỗi 2s)
+	          Test_Update_LCD();
+	      }
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -170,6 +228,40 @@ void SystemClock_Config(void)
   {
     Error_Handler();
   }
+}
+
+/**
+  * @brief I2C1 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_I2C1_Init(void)
+{
+
+  /* USER CODE BEGIN I2C1_Init 0 */
+
+  /* USER CODE END I2C1_Init 0 */
+
+  /* USER CODE BEGIN I2C1_Init 1 */
+
+  /* USER CODE END I2C1_Init 1 */
+  hi2c1.Instance = I2C1;
+  hi2c1.Init.ClockSpeed = 100000;
+  hi2c1.Init.DutyCycle = I2C_DUTYCYCLE_2;
+  hi2c1.Init.OwnAddress1 = 0;
+  hi2c1.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
+  hi2c1.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
+  hi2c1.Init.OwnAddress2 = 0;
+  hi2c1.Init.GeneralCallMode = I2C_GENERALCALL_DISABLE;
+  hi2c1.Init.NoStretchMode = I2C_NOSTRETCH_DISABLE;
+  if (HAL_I2C_Init(&hi2c1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN I2C1_Init 2 */
+
+  /* USER CODE END I2C1_Init 2 */
+
 }
 
 /**
@@ -269,7 +361,7 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(USER_LED1_GPIO_Port, USER_LED1_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(USER_LED2_GPIO_Port, USER_LED2_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOB, D6_Pin|D3_Pin|D5_Pin|D4_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin : B1_Pin */
   GPIO_InitStruct.Pin = B1_Pin;
@@ -284,12 +376,30 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(USER_LED1_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : USER_LED2_Pin */
-  GPIO_InitStruct.Pin = USER_LED2_Pin;
+  /*Configure GPIO pins : D6_Pin D3_Pin D5_Pin D4_Pin */
+  GPIO_InitStruct.Pin = D6_Pin|D3_Pin|D5_Pin|D4_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(USER_LED2_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : D9_Pin */
+  GPIO_InitStruct.Pin = D9_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(D9_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : D7_Pin D8_Pin */
+  GPIO_InitStruct.Pin = D7_Pin|D8_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : D10_Pin */
+  GPIO_InitStruct.Pin = D10_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(D10_GPIO_Port, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
   HAL_NVIC_SetPriority(EXTI15_10_IRQn, 0, 0);
