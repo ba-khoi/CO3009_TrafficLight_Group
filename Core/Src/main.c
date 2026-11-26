@@ -18,11 +18,16 @@
   */
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
-#include "global.h"
-#include <stdio.h>
+#include "main.h"
+
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "scheduler.h"
+#include "global.h"
+#include "fsm_automatic.h"
+#include "fsm_manual.h"
+#include "fsm_tuning.h"
+#include "display.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -57,43 +62,14 @@ static void MX_USART2_UART_Init(void);
 static void MX_TIM2_Init(void);
 static void MX_I2C1_Init(void);
 /* USER CODE BEGIN PFP */
-
-TimerID timer_dht_lcd;
-uint8_t state_lane1 = 0;
-uint8_t state_lane2 = 0;
-
+static void heartbeat_run(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-// Cài đặt nút bấm - Khai báo nút bấm và các hàm liên quan
-
-
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
-    if (htim->Instance == TIM2) {
-    	TimerRun();
-		Global_ButtonReadAll();
-    }
-}
-void Test_Update_LCD(void) {
-    char line0[24];
-    char line1[24];
-    const char* state_names[4] = {"OFF", "RED", "AMB", "GRN"};
-
-    // Dòng 0: Trạng thái màu đèn hiện tại của 2 tuyến
-    snprintf(line0, sizeof(line0), "L1:%-3s   L2:%-3s ", state_names[state_lane1], state_names[state_lane2]);
-    LCD_SetCursor(0, 0);
-    LCD_PrintString(line0);
-
-    // Dòng 1: Nhiệt độ và độ ẩm từ DHT20
-    int temp_x10 = (int)(DHT20_GetTemperature() * 10);
-    int humi_x10 = (int)(DHT20_GetHumidity() * 10);
-
-    snprintf(line1, sizeof(line1), "T:%2d.%1dC  H:%2d.%1d%%",
-             (temp_x10 / 10) % 100, abs(temp_x10 % 10),
-             (humi_x10 / 10) % 100, abs(humi_x10 % 10));
-    LCD_SetCursor(1, 0);
-    LCD_PrintString(line1);
+// Nháy LED PA5 mỗi 500 ms: báo scheduler vẫn đang chạy (không bị treo)
+static void heartbeat_run(void) {
+	HAL_GPIO_TogglePin(USER_LED1_GPIO_Port, USER_LED1_Pin);
 }
 /* USER CODE END 0 */
 
@@ -129,62 +105,39 @@ int main(void)
   MX_TIM2_Init();
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
+  // 1. Khởi tạo scheduler, software timer và ngoại vi (LCD/DHT20 dùng HAL_Delay
+  //    trong init - hợp lệ vì scheduler chưa chạy)
   SCH_Init();
+  Software_timer_init();
+  Global_Periprals_Init(&hi2c1);
 
-  SCH_Add_Task(toggle_PA5, 0, 50);
+  // 2. Tạo các software timer mà FSM dùng (đơn vị ms)
+  timer_traffic = CreateTimer(0, 5000); // hết pha đèn (FSM nạp lại theo thời gian từng pha)
+  timer_1s      = CreateTimer(0, 1000); // nhịp đếm ngược 1 s hiển thị LCD
+  timer_blink   = CreateTimer(0, 500);  // nhịp nháy Vàng ở chế độ chỉnh thời gian
 
-  SCH_Add_Task(toggle_PC9, 0, 100);
+  // 3. Đăng ký task (Delay, Period tính bằng tick 10 ms).
+  //    Các task 10 ms cùng Delay = 0 -> scheduler giữ thứ tự FIFO mỗi tick:
+  //    TimerRun -> đọc nút -> FSM, nên FSM luôn thấy cờ timer/nút mới nhất.
+  //    Mỗi FSM chỉ xử lý khi FSM_status thuộc chế độ của nó; FSM chạy sau
+  //    nhận trạng thái INIT ngay trong cùng tick khi FSM trước chuyển chế độ.
+  SCH_Add_Task(TimerRun,             0,   1);   // 10 ms
+  SCH_Add_Task(Global_ButtonReadAll, 0,   1);   // 10 ms
+  SCH_Add_Task(fsm_automatic_run,    0,   1);   // 10 ms
+  SCH_Add_Task(fsm_manual_run,       0,   1);   // 10 ms
+  SCH_Add_Task(fsm_tuning_run,       0,   1);   // 10 ms
+  SCH_Add_Task(display_run,          5,  25);   // 250 ms
+  SCH_Add_Task(DHT20_ReadTask,      10, 100);   // 1 s (2 pha -> dữ liệu mới mỗi 2 s)
+  SCH_Add_Task(heartbeat_run,        0,  50);   // 500 ms
 
-  SCH_Add_Task(one_shot_test, 300, 0);
-
+  // 4. Bật ngắt TIM2 10 ms sau cùng, khi mọi thứ đã sẵn sàng
   HAL_TIM_Base_Start_IT(&htim2);
-  /* USER CODE BEGIN 2 */
-  // Init cho các software timer
-  	Software_timer_init();
-  	Global_Periprals_Init(&hi2c1);
-  // 4. Tạo các Software Timer cần thiết
-	timer_traffic = CreateTimer(0, 5000); // Timer chuyển pha đèn
-	timer_1s      = CreateTimer(0, 1000); // Timer đếm ngược mỗi 1 giây
-
-	timer_dht_lcd = CreateTimer(0, 1000);
-	state_lane1 = LIGHT_RED;
-	  state_lane2 = LIGHT_GREEN;
-	  Traffic_ChangeState(&lane1, (LightState)state_lane1);
-	  Traffic_ChangeState(&lane2, (LightState)state_lane2);
-	  HAL_TIM_Base_Start_IT(&htim2);
-  // Cài đặt cấu hình cho các trụ đèn 2 chân -> 4 trạng thái.
-
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  // 1. Test Nút 0 (D7): Đổi màu đèn tuyến 1
-	      if (Global_IsButtonPressed(0)) {
-	          state_lane1 = (state_lane1 + 1) % 4;
-	          Traffic_ChangeState(&lane1, (LightState)state_lane1);
-	          Test_Update_LCD();
-	      }
-
-	      // 2. Test Nút 1 (D8): Đổi màu đèn tuyến 2
-	      if (Global_IsButtonPressed(1)) {
-	          state_lane2 = (state_lane2 + 1) % 4;
-	          Traffic_ChangeState(&lane2, (LightState)state_lane2);
-	          Test_Update_LCD();
-	      }
-
-	      // 3. Test Nút 2 (D9): Nháy đèn USER_LED1 (PA5) trên bo mạch
-	      if (Global_IsButtonPressed(2)) {
-	          HAL_GPIO_TogglePin(USER_LED1_GPIO_Port, USER_LED1_Pin);
-	      }
-
-	      // 4. Test DHT20 & LCD định kỳ mỗi 1 giây
-	      if (isTimerExpired(timer_dht_lcd)) {
-	          SetTimer(timer_dht_lcd); // Nạp lại chu kỳ 1000ms
-	          DHT20_ReadTask();        // Lần 1 kích đo, lần 2 đọc dữ liệu (cập nhật mỗi 2s)
-	          Test_Update_LCD();
-	      }
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -408,9 +361,12 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+// Ngắt TIM2 mỗi 10 ms: CHỈ cập nhật scheduler, mọi việc khác chạy dưới dạng task
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
-   SCH_Update();
+	if (htim->Instance == TIM2) {
+		SCH_Update();
+	}
 }
 
 /* USER CODE END 4 */

@@ -2,11 +2,13 @@
 
 // Bảng tra tổ hợp 2 bit (A, B) cho từng trạng thái đèn (cập nhật theo kết quả Bước 3.2)
 // Thứ tự index khớp với enum LightState: 0=OFF, 1=RED, 2=AMBER, 3=GREEN
+// Đã kiểm tra trên mạch: (A=0,B=1) là Vàng, (A=1,B=0) là Xanh
+// (bản trước đảo ngược 2 tổ hợp này -> đèn Xanh/Vàng bị tráo so với LCD).
 static const GPIO_PinState STATE_PIN_MAP[4][2] = {
-    {GPIO_PIN_RESET, GPIO_PIN_RESET}, // LIGHT_OFF
-    {GPIO_PIN_SET,   GPIO_PIN_SET},   // LIGHT_RED
-    {GPIO_PIN_SET,   GPIO_PIN_RESET}, // LIGHT_AMBER
-    {GPIO_PIN_RESET, GPIO_PIN_SET}    // LIGHT_GREEN
+    {GPIO_PIN_RESET, GPIO_PIN_RESET}, // LIGHT_OFF   (0,0)
+    {GPIO_PIN_SET,   GPIO_PIN_SET},   // LIGHT_RED   (1,1)
+    {GPIO_PIN_RESET, GPIO_PIN_SET},   // LIGHT_AMBER (0,1)
+    {GPIO_PIN_SET,   GPIO_PIN_RESET}  // LIGHT_GREEN (1,0)
 };
 
 // Hàm nội bộ: Xuất tín hiệu ra chân GPIO
