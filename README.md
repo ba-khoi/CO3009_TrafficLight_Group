@@ -17,13 +17,11 @@ Hệ thống điều khiển giao thông tại nút giao 2 tuyến đường (`L
 * **Chế độ Tinh chỉnh (Tuning Mode):**
   * Cho phép cấu hình trực tiếp thời gian sáng (tính bằng giây) của từng loại đèn: **Đỏ (Red)**, **Vàng (Amber)** và **Xanh (Green)**.
   * Cảnh báo trực quan bằng cách nhấp nháy đèn Vàng trên cả 2 tuyến với chu kỳ `500 ms` (`1 Hz`).
-  * **Cơ chế kiểm tra ràng buộc an toàn:** Chỉ cho phép lưu cấu hình và quay về chế độ Tự động khi thỏa mãn quy tắc giao thông $T_{\text{Red}} = T_{\text{Green}} + T_{\text{Amber}}$ (với $T_{\text{Amber}} \in [1, 9]\text{s}$, $T_{\text{Green}} \in [1, 98]\text{s}$, $T_{\text{Red}} \in [2, 99]\text{s}$). Nếu sai lệch, màn hình LCD sẽ cảnh báo lỗi `ERR: R != G+A` trong `2 giây`.
+  * **Cơ chế kiểm tra ràng buộc an toàn:** Chỉ cho phép lưu cấu hình và quay về chế độ Tự động khi thỏa mãn quy tắc giao thông $T_{\text{Red}} = T_{\text{Green}} + T_{\text{Amber}}). Nếu sai lệch, màn hình LCD sẽ cảnh báo lỗi `ERR: R != G+A` trong `2 giây`.
 * **Giám sát môi trường & Hiển thị LCD 16x2:**
   * Đo nhiệt độ và độ ẩm không khí thời gian thực qua cảm biến **DHT20**.
   * Tối ưu hóa tốc độ ghi màn hình LCD bằng cơ chế đệm dòng (chỉ cập nhật những dòng có nội dung thay đổi mỗi `250 ms`).
-
 ---
-
 ## 🎮 Giao Diện Điều Khiển & Hiển Thị LCD
 
 ### 1. Chức năng các nút nhấn
@@ -51,8 +49,8 @@ Ký hiệu trạng thái đèn: `R` (Đỏ), `A` (Vàng), `G` (Xanh), `-` (Tắt
 
 ### 1. Môi trường phát triển
 * **Vi điều khiển / Kit:** STM32F103RB / XNUCLEO-F103RB kết hợp mạch mở rộng **GROVE Shield**.
-* **IDE & Trình biên dịch:** STM32CubeIDE 1.7.0 (hoặc mới hơn).
-* **Mô phỏng:** Proteus VSM.
+* **IDE & Trình biên dịch:** STM32CubeIDE 1.7.0 .
+* **Mô phỏng:** Proteus.
 
 ### 2. Cấu hình Clock & Timer Ngắt Hệ Thống
 Hệ thống sử dụng **TIM2** làm nhịp thời gian chuẩn (`Base Tick = 10 ms`) cho Bộ lập lịch tác vụ:
