@@ -120,7 +120,8 @@ Kiến trúc phần mềm chia thành 3 tầng rõ rệt: **Lớp Ngoại Vi (Pe
                  +------------+------------+
                               | BTN_MODE (Nếu R == G + A hợp lệ)
                               +----------------------------------> Quay lại INIT_FSM_AUTOMATIC
-## 👥 Phân Công Nhiệm Vụ Trong Nhóm
+```
+##  👥 Phân Công Nhiệm Vụ Trong Nhóm
 
 | Thành viên | Trách nhiệm chính |
 | :--- | :--- |
