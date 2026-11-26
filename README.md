@@ -1,6 +1,6 @@
 # 🚦 CO3009 - Hệ Thống Điều Khiển Đèn Giao Thông (Traffic Light System)
 
-Dự án thiết kế và triển khai hệ thống điều khiển đèn giao thông ngã tư (2 tuyến) dựa trên vi điều khiển **STM32** cho môn học **CO3009 (Hệ Thống Nhúng)**. Hệ thống được xây dựng theo kiến trúc phân lớp (Layered Architecture), kết hợp **Bộ lập lịch tác vụ hợp tác (Cooperative Scheduler $O(1)$)**, **Máy trạng thái hữu hạn (FSM)** đa chế độ và giám sát môi trường thời gian thực.
+Dự án thiết kế và triển khai hệ thống điều khiển đèn giao thông ngã tư (2 tuyến) dựa trên vi điều khiển **STM32** cho môn học **CO3009 (Hệ Thống Nhúng)**. Hệ thống được xây dựng theo kiến trúc phân lớp (Layered Architecture), kết hợp **Bộ lập lịch tác vụ hợp tác (Cooperative Scheduler O(1))**, **Máy trạng thái hữu hạn (FSM)** đa chế độ và giám sát môi trường thời gian thực.
 
 ---
 
@@ -11,7 +11,6 @@ Hệ thống điều khiển giao thông tại nút giao 2 tuyến đường (`L
 * **Chế độ Tự động (Automatic Mode):**
   * Vận hành chu kỳ đèn giao thông 4 pha tiêu chuẩn: `Đỏ 1 - Xanh 2` $\rightarrow$ `Đỏ 1 - Vàng 2` $\rightarrow$ `Xanh 1 - Đỏ 2` $\rightarrow$ `Vàng 1 - Đỏ 2`.
   * Tự động đếm ngược thời gian từng giây (`1s`) và đồng bộ hóa thời gian chuyển pha chính xác.
-  * Khi khởi động hoặc chuyển từ chế độ khác sang, hệ thống thực hiện pha an toàn (dọn giao lộ về trạng thái Đỏ) trước khi chạy chu kỳ mới.
 * **Chế độ Thủ công (Manual Mode):**
   * Kế thừa nguyên trạng thái đèn đang hiển thị khi chuyển từ chế độ Tự động sang (tránh nhảy đèn đột ngột gây mất an toàn).
   * Cho phép người vận hành chủ động chuyển tiếp từng pha đèn theo vòng tuần hoàn thông qua nút nhấn `BTN_NEXT`.
