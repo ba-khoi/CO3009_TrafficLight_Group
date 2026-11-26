@@ -120,3 +120,20 @@ Kiến trúc phần mềm chia thành 3 tầng rõ rệt: **Lớp Ngoại Vi (Pe
                  +------------+------------+
                               | BTN_MODE (Nếu R == G + A hợp lệ)
                               +----------------------------------> Quay lại INIT_FSM_AUTOMATIC
+## 👥 Phân Công Nhiệm Vụ Trong Nhóm
+
+| Thành viên | Trách nhiệm chính |
+| :--- | :--- |
+| **Khôi** | Cấu hình bo mạch, Bộ lập lịch (Cooperative Scheduler), Bộ định thời phần mềm (Software Timer) |
+| **Khánh** | Điều khiển ngoại vi (Nút nhấn, Đèn giao thông, Màn hình LCD, Cảm biến DHT20) |
+| **Mạnh** | Xây dựng logic máy trạng thái FSM (Chế độ tự động, thủ công và tinh chỉnh) |
+
+## 🌿 Quy Trình Làm Việc Với Git (Git Workflow)
+
+Nhóm áp dụng mô hình phân nhánh Feature Branch để đảm bảo mã nguồn luôn ổn định:
+
+* **`main`**: Nhánh chính chứa phiên bản mã nguồn hoàn chỉnh, ổn định.
+* **`dev`**: Nhánh tích hợp mã nguồn chung của cả nhóm.
+* **`feature/scheduler`**: Nhánh phát triển bộ lập lịch và timer phần mềm (Khôi).
+* **`feature/peripherals`**: Nhánh phát triển driver nút nhấn, đèn LED, LCD, DHT20 (Khánh).
+* **`feature/fsm`**: Nhánh phát triển logic các máy trạng thái FSM (Mạnh).
