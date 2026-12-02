@@ -17,7 +17,7 @@ Hệ thống điều khiển giao thông tại nút giao 2 tuyến đường (`L
 * **Chế độ Tinh chỉnh (Tuning Mode):**
   * Cho phép cấu hình trực tiếp thời gian sáng (tính bằng giây) của từng loại đèn: Đỏ (Red), Vàng (Amber) và Xanh (Green).
   * Cảnh báo trực quan bằng cách nhấp nháy đèn Vàng trên cả 2 tuyến với chu kỳ `500 ms` (`1 Hz`).
-  * Cơ chế kiểm tra ràng buộc an toàn: Chỉ cho phép lưu cấu hình và quay về chế độ Tự động khi thỏa mãn quy tắc giao thông $T_{\text{Red}} = T_{\text{Green}} + T_{\text{Amber}}). Nếu sai lệch, màn hình LCD sẽ cảnh báo lỗi `ERR: R != G+A` trong `2 giây`.
+  * Cơ chế kiểm tra ràng buộc an toàn: Chỉ cho phép lưu cấu hình và quay về chế độ Tự động khi thỏa mãn quy tắc giao thông `T_Red = T_Green + T_Amber`. Nếu sai lệch, màn hình LCD sẽ cảnh báo lỗi `ERR: R != G+A` trong `2 giây`.
 * **Giám sát môi trường & Hiển thị LCD 16x2:**
   * Đo nhiệt độ và độ ẩm không khí thời gian thực qua cảm biến DHT20.
   * Tối ưu hóa tốc độ ghi màn hình LCD bằng cơ chế đệm dòng (chỉ cập nhật những dòng có nội dung thay đổi mỗi `250 ms`).
