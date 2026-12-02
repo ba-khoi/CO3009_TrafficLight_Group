@@ -1,6 +1,6 @@
 # CO3009 - Hệ Thống Điều Khiển Đèn Giao Thông (Traffic Light System)
 
-Dự án thiết kế và triển khai hệ thống điều khiển đèn giao thông ngã tư (2 tuyến) dựa trên vi điều khiển **STM32** cho môn học **CO3009 (Vi xử lý - Vi điều khiển)**. Hệ thống được xây dựng theo kiến trúc phân lớp, kết hợp **Bộ lập lịch tác vụ hợp tác O(1)**, **Máy trạng thái hữu hạn** đa chế độ và giám sát môi trường thời gian thực.
+Dự án thiết kế và triển khai hệ thống điều khiển đèn giao thông ngã tư (2 tuyến) dựa trên vi điều khiển STM32 cho môn học CO3009 - Vi xử lý - Vi điều khiển. Hệ thống được xây dựng theo kiến trúc phân lớp, kết hợp Bộ lập lịch tác vụ hợp tác O(1), Máy trạng thái hữu hạn đa chế độ và giám sát môi trường thời gian thực.
 
 ---
 
@@ -15,11 +15,11 @@ Hệ thống điều khiển giao thông tại nút giao 2 tuyến đường (`L
   * Kế thừa nguyên trạng thái đèn đang hiển thị khi chuyển từ chế độ Tự động sang (tránh nhảy đèn đột ngột gây mất an toàn).
   * Cho phép người vận hành chủ động chuyển tiếp từng pha đèn theo vòng tuần hoàn thông qua nút nhấn `BTN_NEXT`.
 * **Chế độ Tinh chỉnh (Tuning Mode):**
-  * Cho phép cấu hình trực tiếp thời gian sáng (tính bằng giây) của từng loại đèn: **Đỏ (Red)**, **Vàng (Amber)** và **Xanh (Green)**.
+  * Cho phép cấu hình trực tiếp thời gian sáng (tính bằng giây) của từng loại đèn: Đỏ (Red), Vàng (Amber) và Xanh (Green).
   * Cảnh báo trực quan bằng cách nhấp nháy đèn Vàng trên cả 2 tuyến với chu kỳ `500 ms` (`1 Hz`).
-  * **Cơ chế kiểm tra ràng buộc an toàn:** Chỉ cho phép lưu cấu hình và quay về chế độ Tự động khi thỏa mãn quy tắc giao thông $T_{\text{Red}} = T_{\text{Green}} + T_{\text{Amber}}). Nếu sai lệch, màn hình LCD sẽ cảnh báo lỗi `ERR: R != G+A` trong `2 giây`.
+  * Cơ chế kiểm tra ràng buộc an toàn: Chỉ cho phép lưu cấu hình và quay về chế độ Tự động khi thỏa mãn quy tắc giao thông $T_{\text{Red}} = T_{\text{Green}} + T_{\text{Amber}}). Nếu sai lệch, màn hình LCD sẽ cảnh báo lỗi `ERR: R != G+A` trong `2 giây`.
 * **Giám sát môi trường & Hiển thị LCD 16x2:**
-  * Đo nhiệt độ và độ ẩm không khí thời gian thực qua cảm biến **DHT20**.
+  * Đo nhiệt độ và độ ẩm không khí thời gian thực qua cảm biến DHT20.
   * Tối ưu hóa tốc độ ghi màn hình LCD bằng cơ chế đệm dòng (chỉ cập nhật những dòng có nội dung thay đổi mỗi `250 ms`).
 ---
 ## Giao Diện Điều Khiển & Hiển Thị LCD
@@ -48,7 +48,7 @@ Ký hiệu trạng thái đèn: `R` (Đỏ), `A` (Vàng), `G` (Xanh), `-` (Tắt
 ## Phần Cứng & Cấu Hình Hệ Thống
 
 ### 1. Môi trường phát triển
-* **Vi điều khiển / Kit:** STM32F103RB / XNUCLEO-F103RB kết hợp mạch mở rộng **GROVE Shield**.
+* **Vi điều khiển / Kit:** STM32F103RB / XNUCLEO-F103RB kết hợp mạch mở rộng GROVE Shield.
 * **IDE & Trình biên dịch:** STM32CubeIDE 1.7.0 .
 * **Mô phỏng:** Proteus.
 
@@ -73,7 +73,7 @@ Hệ thống sử dụng **TIM2** làm nhịp thời gian chuẩn (`Base Tick = 
 
 ## Kiến Trúc Phần Mềm & Các Module Chính
 
-Kiến trúc phần mềm chia thành 3 tầng rõ rệt: **Lớp Ngoại Vi (Peripheral Layer)** $\rightarrow$ **Lớp Quản Lý Trung Gian (Global Layer)** $\rightarrow$ **Lớp Ứng Dụng (Application / FSM & Display)**. Chỉ duy nhất Lớp Ngoại Vi được phép gọi trực tiếp thư viện `HAL_` của STM32.
+Kiến trúc phần mềm chia thành 3 tầng rõ rệt: Lớp Ngoại Vi $\rightarrow$ Lớp Quản Lý Trung Gian $\rightarrow$ Lớp Ứng Dụng. Chỉ duy nhất Lớp Ngoại Vi được phép gọi trực tiếp thư viện `HAL_` của STM32.
 
 ### 1. Lớp Ứng dụng: Máy trạng thái (FSM) & Hiển thị
 * **`fsm_automatic.h / .c`:** Quản lý vòng đời và chuyển pha tự động (`INIT_FSM_AUTOMATIC`, `RED1_GREEN2`, `RED1_AMBER2`, `GREEN1_RED2`, `AMBER1_RED2`) dựa trên `timer_traffic` và cập nhật bộ đếm mỗi giây qua `timer_1s`.
@@ -139,8 +139,10 @@ Nhóm áp dụng mô hình phân nhánh Feature Branch để đảm bảo mã ng
 * **`feature/peripherals`**: Nhánh phát triển driver nút nhấn, đèn LED, LCD, DHT20 (Khánh).
 * **`feature/fsm`**: Nhánh phát triển logic các máy trạng thái FSM (Mạnh).
 
+
 ## Cấu trúc thư mục
 
+```text
 CO3009_TrafficLight_Group/
 ├── .cproject
 ├── .gitignore
@@ -149,7 +151,6 @@ CO3009_TrafficLight_Group/
 ├── CO3009_TrafficLight.ioc
 ├── README.md
 ├── STM32F103RBTX_FLASH.ld
-│
 ├── Core/
 │   ├── Inc/
 │   │   ├── main.h
@@ -166,7 +167,6 @@ CO3009_TrafficLight_Group/
 │   │   ├── fsm_tuning.h
 │   │   ├── stm32f1xx_hal_conf.h
 │   │   └── stm32f1xx_it.h
-│   │
 │   ├── Src/
 │   │   ├── main.c
 │   │   ├── scheduler.c
@@ -185,19 +185,17 @@ CO3009_TrafficLight_Group/
 │   │   ├── system_stm32f1xx.c
 │   │   ├── syscalls.c
 │   │   └── sysmem.c
-│   │
 │   └── Startup/
 │       └── startup_stm32f103rbtx.s
-│
 └── Drivers/
     ├── CMSIS/
     │   ├── Device/ST/STM32F1xx/Include/
     │   └── Include/
-    │
     └── STM32F1xx_HAL_Driver/
         ├── Inc/
         └── Src/
-
+```
+  
 ## Cách Build và nạp firmware
 
 ### Yêu cầu
