@@ -1,10 +1,10 @@
-# 🚦 CO3009 - Hệ Thống Điều Khiển Đèn Giao Thông (Traffic Light System)
+# CO3009 - Hệ Thống Điều Khiển Đèn Giao Thông (Traffic Light System)
 
-Dự án thiết kế và triển khai hệ thống điều khiển đèn giao thông ngã tư (2 tuyến) dựa trên vi điều khiển **STM32** cho môn học **CO3009 (Hệ Thống Nhúng)**. Hệ thống được xây dựng theo kiến trúc phân lớp (Layered Architecture), kết hợp **Bộ lập lịch tác vụ hợp tác (Cooperative Scheduler O(1))**, **Máy trạng thái hữu hạn (FSM)** đa chế độ và giám sát môi trường thời gian thực.
+Dự án thiết kế và triển khai hệ thống điều khiển đèn giao thông ngã tư (2 tuyến) dựa trên vi điều khiển **STM32** cho môn học **CO3009 (Vi xử lý - Vi điều khiển)**. Hệ thống được xây dựng theo kiến trúc phân lớp, kết hợp **Bộ lập lịch tác vụ hợp tác O(1)**, **Máy trạng thái hữu hạn** đa chế độ và giám sát môi trường thời gian thực.
 
 ---
 
-## 📌 Tổng Quan & Chức Năng Hệ Thống
+## Tổng Quan & Chức Năng Hệ Thống
 
 Hệ thống điều khiển giao thông tại nút giao 2 tuyến đường (`Lane 1` và `Lane 2`) hoàn toàn bất đồng bộ (non-blocking, không sử dụng `HAL_Delay()`), hỗ trợ 3 chế độ hoạt động chính cùng khả năng giám sát môi trường:
 
@@ -22,7 +22,7 @@ Hệ thống điều khiển giao thông tại nút giao 2 tuyến đường (`L
   * Đo nhiệt độ và độ ẩm không khí thời gian thực qua cảm biến **DHT20**.
   * Tối ưu hóa tốc độ ghi màn hình LCD bằng cơ chế đệm dòng (chỉ cập nhật những dòng có nội dung thay đổi mỗi `250 ms`).
 ---
-## 🎮 Giao Diện Điều Khiển & Hiển Thị LCD
+## Giao Diện Điều Khiển & Hiển Thị LCD
 
 ### 1. Chức năng các nút nhấn
 Hệ thống sử dụng 4 nút nhấn vật lý (chống dội phím bằng bộ đệm dịch 3 mẫu trong `30 ms`, hỗ trợ nhấn giữ tự động lặp lại mỗi `250 ms` sau `1000 ms`):
@@ -45,7 +45,7 @@ Ký hiệu trạng thái đèn: `R` (Đỏ), `A` (Vàng), `G` (Xanh), `-` (Tắt
 
 ---
 
-## 🛠️ Phần Cứng & Cấu Hình Hệ Thống
+## Phần Cứng & Cấu Hình Hệ Thống
 
 ### 1. Môi trường phát triển
 * **Vi điều khiển / Kit:** STM32F103RB / XNUCLEO-F103RB kết hợp mạch mở rộng **GROVE Shield**.
@@ -71,7 +71,7 @@ Hệ thống sử dụng **TIM2** làm nhịp thời gian chuẩn (`Base Tick = 
 
 ---
 
-## 🏗️ Kiến Trúc Phần Mềm & Các Module Chính
+## Kiến Trúc Phần Mềm & Các Module Chính
 
 Kiến trúc phần mềm chia thành 3 tầng rõ rệt: **Lớp Ngoại Vi (Peripheral Layer)** $\rightarrow$ **Lớp Quản Lý Trung Gian (Global Layer)** $\rightarrow$ **Lớp Ứng Dụng (Application / FSM & Display)**. Chỉ duy nhất Lớp Ngoại Vi được phép gọi trực tiếp thư viện `HAL_` của STM32.
 
@@ -91,7 +91,7 @@ Kiến trúc phần mềm chia thành 3 tầng rõ rệt: **Lớp Ngoại Vi (Pe
 
 ---
 
-## 🔄 Sơ Đồ Luồng Chuyển Trạng Thái (FSM Diagram)
+## Sơ Đồ Luồng Chuyển Trạng Thái (FSM Diagram)
 
 ```text
                   +-----------------------+
@@ -121,7 +121,7 @@ Kiến trúc phần mềm chia thành 3 tầng rõ rệt: **Lớp Ngoại Vi (Pe
                               | BTN_MODE (Nếu R == G + A hợp lệ)
                               +----------------------------------> Quay lại INIT_FSM_AUTOMATIC
 ```
-##  👥 Phân Công Nhiệm Vụ Trong Nhóm
+## Phân Công Nhiệm Vụ Trong Nhóm
 
 | Thành viên | Trách nhiệm chính |
 | :--- | :--- |
@@ -129,7 +129,7 @@ Kiến trúc phần mềm chia thành 3 tầng rõ rệt: **Lớp Ngoại Vi (Pe
 | **Khánh** | Điều khiển ngoại vi (Nút nhấn, Đèn giao thông, Màn hình LCD, Cảm biến DHT20) |
 | **Mạnh** | Xây dựng logic máy trạng thái FSM (Chế độ tự động, thủ công và tinh chỉnh) |
 
-## 🌿 Quy Trình Làm Việc Với Git (Git Workflow)
+## Quy Trình Làm Việc Với Git
 
 Nhóm áp dụng mô hình phân nhánh Feature Branch để đảm bảo mã nguồn luôn ổn định:
 
@@ -138,3 +138,104 @@ Nhóm áp dụng mô hình phân nhánh Feature Branch để đảm bảo mã ng
 * **`feature/scheduler`**: Nhánh phát triển bộ lập lịch và timer phần mềm (Khôi).
 * **`feature/peripherals`**: Nhánh phát triển driver nút nhấn, đèn LED, LCD, DHT20 (Khánh).
 * **`feature/fsm`**: Nhánh phát triển logic các máy trạng thái FSM (Mạnh).
+
+## Cấu trúc thư mục
+
+CO3009_TrafficLight_Group/
+├── .cproject
+├── .gitignore
+├── .mxproject
+├── .project
+├── CO3009_TrafficLight.ioc
+├── README.md
+├── STM32F103RBTX_FLASH.ld
+│
+├── Core/
+│   ├── Inc/
+│   │   ├── main.h
+│   │   ├── scheduler.h
+│   │   ├── SoftwareTimer.h
+│   │   ├── button.h
+│   │   ├── TrafficLight.h
+│   │   ├── dht20.h
+│   │   ├── lcd.h
+│   │   ├── display.h
+│   │   ├── global.h
+│   │   ├── fsm_automatic.h
+│   │   ├── fsm_manual.h
+│   │   ├── fsm_tuning.h
+│   │   ├── stm32f1xx_hal_conf.h
+│   │   └── stm32f1xx_it.h
+│   │
+│   ├── Src/
+│   │   ├── main.c
+│   │   ├── scheduler.c
+│   │   ├── SoftwareTimer.c
+│   │   ├── button.c
+│   │   ├── TrafficLight.c
+│   │   ├── dht20.c
+│   │   ├── lcd.c
+│   │   ├── display.c
+│   │   ├── global.c
+│   │   ├── fsm_automatic.c
+│   │   ├── fsm_manual.c
+│   │   ├── fsm_tuning.c
+│   │   ├── stm32f1xx_hal_msp.c
+│   │   ├── stm32f1xx_it.c
+│   │   ├── system_stm32f1xx.c
+│   │   ├── syscalls.c
+│   │   └── sysmem.c
+│   │
+│   └── Startup/
+│       └── startup_stm32f103rbtx.s
+│
+└── Drivers/
+    ├── CMSIS/
+    │   ├── Device/ST/STM32F1xx/Include/
+    │   └── Include/
+    │
+    └── STM32F1xx_HAL_Driver/
+        ├── Inc/
+        └── Src/
+
+## Cách Build và nạp firmware
+
+### Yêu cầu
+- STM32CubeIDE 1.7.0
+- STM32CubeProgrammer
+- Board XNUCLEO-F103RB
+- ST-LINK và cáp USB
+- Các module ngoại vi kết nối theo bảng Hardware Pinout
+
+### Build
+
+1. Clone repository:
+   git clone https://github.com/ba-khoi/CO3009_TrafficLight_Group.git
+
+2. Mở STM32CubeIDE 1.7.0.
+3. Chọn File > Import > General > Existing Projects into Workspace.
+4. Chọn thư mục repository vừa clone.
+5. Bỏ chọn Copy projects into workspace nếu có.
+6. Nhấn Finish.
+7. Chọn Project > Build Project.
+8. Kiểm tra Build hoàn tất và không có lỗi.
+
+### Nạp firmware bằng STM32CubeProgrammer
+
+1. Kết nối board với máy tính qua ST-LINK.
+2. Mở STM32CubeProgrammer.
+3. Chọn ST-LINK và nhấn Connect.
+4. Chọn firmware .hex được tạo sau Build.
+5. Nhấn Start Programming.
+6. Reset board và quan sát hoạt động.
+
+## Khởi động và vận hành
+
+1. Kết nối hai module đèn giao thông, bốn nút nhấn, LCD và DHT20 theo bảng Hardware Pinout.
+2. Cấp nguồn và reset board.
+3. Hệ thống khởi động ở chế độ Automatic.
+4. Nhấn BTN_MODE để chuyển chế độ.
+5. Trong Manual, nhấn BTN_NEXT để chuyển pha.
+6. Trong Tuning, dùng BTN_NEXT để chọn thông số, BTN_UP/BTN_DOWN để tăng giảm.
+7. Chỉ lưu cấu hình khi thỏa mãn R = G + A.
+8. Quan sát trạng thái đèn và thông tin trên LCD.
