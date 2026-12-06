@@ -16,7 +16,7 @@ Hệ thống điều khiển giao thông tại nút giao 2 tuyến đường (`L
   * Cho phép người vận hành chủ động chuyển tiếp từng pha đèn theo vòng tuần hoàn thông qua nút nhấn `BTN_NEXT`.
 * **Chế độ Tinh chỉnh (Tuning Mode):**
   * Cho phép cấu hình trực tiếp thời gian sáng (tính bằng giây) của từng loại đèn: Đỏ (Red), Vàng (Amber) và Xanh (Green).
-  * Cảnh báo trực quan bằng cách nhấp nháy đèn Vàng trên cả 2 tuyến với chu kỳ `500 ms` (`1 Hz`).
+  * Cảnh báo trực quan bằng cách nhấp nháy đèn Vàng trên cả 2 tuyến với chu kỳ `250 ms` (`2 Hz`).
   * Cơ chế kiểm tra ràng buộc an toàn: Chỉ cho phép lưu cấu hình và quay về chế độ Tự động khi thỏa mãn quy tắc giao thông `T_Red = T_Green + T_Amber`. Nếu sai lệch, màn hình LCD sẽ cảnh báo lỗi `ERR: R != G+A` trong `2 giây`.
 * **Giám sát môi trường & Hiển thị LCD 16x2:**
   * Đo nhiệt độ và độ ẩm không khí thời gian thực qua cảm biến DHT20.
@@ -85,7 +85,7 @@ Kiến trúc phần mềm chia thành 3 tầng rõ rệt: Lớp Ngoại Vi $\rig
 * **`SoftwareTimer.h / .c`:** Quản lý tối đa `10` bộ định thời độc lập (`TimerID`) với độ phân giải `10 ms` phục vụ chuyển pha đèn, đếm ngược 1s và nháy đèn cảnh báo.
 * **`button.h / .c`:** Đọc và chống dội phím 4 nút nhấn bằng bộ đệm dịch 3 mẫu liên tiếp (`30 ms`), hỗ trợ callback `onPress` và `onLongPress`.
 * **`TrafficLight.h / .c`:** Đóng gói đối tượng tuyến đèn (`struct TrafficLight`) gồm chân GPIO, thời gian Đỏ–Vàng–Xanh và bộ đếm ngược; dùng bảng ánh xạ 2-bit (`STATE_PIN_MAP`) để xuất tín hiệu 4 trạng thái (`OFF`, `RED`, `AMBER`, `GREEN`).
-* **`lcd.h / .c`:** Giao tiếp màn hình LCD 16x2 qua module I2C PCF8574 (địa chỉ 7-bit `0x27`) ở chế độ 4-bit.
+* **`lcd.h / .c`:** Giao tiếp màn hình LCD 16x2 qua module I2C PCF8574 (địa chỉ 7-bit `0x21`) ở chế độ 4-bit.
 * **`dht20.h / .c`:** Đọc dữ liệu cảm biến DHT20 qua I2C1 (địa chỉ 7-bit `0x38`) bằng máy trạng thái 2 pha bất đồng bộ (Pha 0 gửi lệnh kích đo `0xAC`, Pha 1 đọc và giải mã 20-bit dữ liệu thô sang `float`).
 * **`global.h / .c`:** Khởi tạo toàn bộ tài nguyên hệ thống (`Global_Periprals_Init`) và cung cấp API giao tiếp sạch lệnh `HAL_` cho lớp FSM.
 
