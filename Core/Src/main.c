@@ -114,7 +114,7 @@ int main(void)
   // 2. Tạo các software timer mà FSM dùng (đơn vị ms)
   timer_traffic = CreateTimer(0, 5000); // hết pha đèn (FSM nạp lại theo thời gian từng pha)
   timer_1s      = CreateTimer(0, 1000); // nhịp đếm ngược 1 s hiển thị LCD
-  timer_blink   = CreateTimer(0, 250);  // nhịp nháy Vàng ở chế độ chỉnh thời gian
+  timer_blink   = CreateTimer(0, 500);  // nhịp nháy Vàng ở chế độ chỉnh thời gian
 
   // 3. Đăng ký task (Delay, Period tính bằng tick 10 ms).
   //    Các task 10 ms cùng Delay = 0 -> scheduler giữ thứ tự FIFO mỗi tick:
